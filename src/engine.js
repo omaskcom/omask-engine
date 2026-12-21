@@ -208,10 +208,11 @@ function occurrences(text, word, flags) {
   return [...text.matchAll(new RegExp(head + escapeRe(word) + tail, flags))].map((m) => [m.index, m.index + m[0].length]);
 }
 
-export function detect(text, { types = TYPES, customWords = [] } = {}) {
+// knownNames: names found elsewhere, such as under a "Name" column of a spreadsheet; they are masked like any name.
+export function detect(text, { types = TYPES, customWords = [], knownNames = [] } = {}) {
   const on = new Set(types);
   const spans = [];
-  const names = new Set();
+  const names = new Set(on.has("NAME") ? knownNames.map((n) => n.trim()).filter(Boolean) : []);
 
   RULES.forEach(([type, re, refine, wholeMatch], rank) => {
     if (!on.has(type)) return;
