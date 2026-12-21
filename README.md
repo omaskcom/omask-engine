@@ -25,7 +25,7 @@ All of them run in your browser; nothing you open is uploaded.
 | `CARD` | Bank card numbers (Luhn check) and IBANs (mod-97 check) | by format |
 | `SECRET` | Private keys, API keys of well-known services, and passwords after a label such as `password:` | by format and label |
 | `IP` | IPv4 and IPv6 addresses | by format |
-| `NAME` | Names after a label such as `Name:`, `姓名：`, `氏名：`; after "my name is" and its German, French, Spanish, Portuguese and Chinese equivalents; after "Hi" or "Dear" at the start of a line; on the line under a sign-off such as "Best regards,". Once found, every other mention in the text too | by label and context |
+| `NAME` | Names after a label such as `Name:`, `姓名：`, `氏名：`; after "my name is" and its German, French, Spanish, Portuguese and Chinese equivalents; after "Hi" or "Dear" at the start of a line; on the line under a sign-off such as "Best regards,"; before Japanese and Korean honorifics (田中さん, 山田様, 김민수님, 박지영 씨). Once found, every other mention in the text too | by label and context |
 | `ADDRESS` | Addresses after a label | by label |
 | `CUSTOM` | Words you list yourself | exact match |
 

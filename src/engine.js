@@ -115,6 +115,30 @@ const NOT_NAME = new Set(`sir sirs madam madame team all everyone everybody ther
   alle zusammen amigos todos equipe equipo tous amis monsieur señor señora senhor senhora cliente mundo welt monde diary google
   apple microsoft amazon openai corp inc ltd llc gmbh limited company group`.split(/\s+/));
 const personName = (v) => !v.split(/[ \t]+/).some((w) => NOT_NAME.has(w.toLowerCase()));
+// Japanese and Korean names before an honorific (田中さん, 山田様, 김민수님, 박지영 씨), minus roles and set phrases.
+const JA_KANJI = "\\u3005\\u4e00-\\u9fff";
+const JA_KATA = "\\u30a1-\\u30fa\\u30fc";
+const JA_NOT_NAME = new Set(`店員 患者 社長 部長 課長 係長 次長 室長 所長 院長 会長 店長 専務 常務 取締役 先輩 後輩 担当 担当者 利用者 購入者
+  会員 顧客 取引先 関係者 家族 両親 友人 隣人 大家 医者 看護師 運転手 業者 職人 大工 庭師 管理人 配達員 受付 先生 教授 校長 生徒
+  学生 講師 駅員 警察 弁護士 税理士 社員 新人 上司 部下 同僚 各位 苦労 世話 馳走 旦那 女将 親方 師匠 大将 親分 祖父 祖母 叔父 叔母
+  伯父 伯母 息子 子供 奥様 皇太子 天皇 王子 王女 契約者 申込者 応募者 参加者 出席者 当選者 受講者 来場者 投稿者 作者 筆者 読者
+  視聴者 相談者 依頼者 発注者 受注者 送信者 差出人 受取人 宛先 先方 当方 本人 個人 他人 恋人 主人 大人 御中 貴社 弊社 皆 神 仏
+  院生 留学生 卒業生 受験生 新入生 同級生 選手 歌手 助手 相手`.split(/\s+/));
+const JA_NOT_KATA = new Set(`ママ パパ サンタ ドライバー スタッフ ユーザー メンバー オーナー マネージャー シェフ ナース ゲスト ファン チーム
+  クライアント カスタマー オペレーター エンジニア デザイナー リーダー ボス ベビー キャスト モデル パート アルバイト バイト ホスト
+  ガイド コーチ トレーナー ドクター サポート ショップ`.split(/\s+/));
+const jaName = (v) => {
+  const w = v.replace(/[ 　]/g, "");
+  return !JA_NOT_NAME.has(w) && !JA_NOT_KATA.has(w) && !/[者員屋師士長主手家客様]$|[同模仕異多有左斯]$/.test(w);
+};
+const KO_NOT_NAME = new Set(`고객 회원 선생 사장 부장 과장 차장 팀장 대리 주임 실장 이사 상무 전무 회장 대표 원장 소장 국장 처장 총장
+  교수 교장 학장 기사 사모 아버 어머 할아버 할머 부모 조부모 아드 장모 장인 시어머 시아버 하느 하나 부처 예수 선배 후배 작가
+  감독 매니저 학생 학부모 어르신 주인 여러 아저 아가 마음 직원 사원 팀원 의원 연구원 상담원 공무원 승무원 은행원 교직원 기자
+  독자 손님 선수 코치 셰프 목사 신부 수녀 임금 공주 왕자 도련 사부 스승 멘토 리더 멤버 군수 관리 관리자 담당자 운영자 판매자
+  구매자 사용자 이용자 신청자 참가자 보호자 작성자 질문자 시청자 구독자 개발자 작업자 책임자 대표자 수신자 발신자 가입자
+  당첨자 응모자 지원자 후원자 기부자 투자자 고객센터 디자이너 엔지니어 유튜버 오라버 따님 사위 며느`.split(/\s+/));
+const koName = (v) => !KO_NOT_NAME.has(v) && !/[장사생]$/.test(v);
+
 const SIGN_OFF = "(?:(?:Best|Kind|Warm(?:est)?)[ \\t]+[Rr]egards|Regards|Best(?:[ \\t]+wishes)?|Thanks|Thank[ \\t]+you|Many[ \\t]+thanks|Cheers|Sincerely(?:[ \\t]+yours)?|Yours[ \\t]+(?:sincerely|truly)|Viele[ \\t]+Grüße|Liebe[ \\t]+Grüße|Beste[ \\t]+Grüße|Mit[ \\t]+freundlichen[ \\t]+Grüßen|Cordialement|Bien[ \\t]+à[ \\t]+vous|Saludos(?:[ \\t]+cordiales)?|Un[ \\t]+saludo|Atenciosamente|Abraços|Att)";
 
 // Values after "password:" that are code or config references, not secrets.
@@ -206,6 +230,9 @@ const RULES = [
   ["NAME", new RegExp(`(?<!\\p{L})(?:[Mm]y[ \\t]+name(?:[ \\t]+is|'s|’s)|[Jj]e[ \\t]+m'appelle|[Jj]e[ \\t]+m’appelle|[Ii]ch[ \\t]+heiße|[Mm]ein[ \\t]+Name[ \\t]+ist|[Mm]e[ \\t]+llamo|[Mm]i[ \\t]+nombre[ \\t]+es|[Mm]eu[ \\t]+nome[ \\t]+é|[Mm]e[ \\t]+chamo)[ \\t]+(${NAME_WORDS})`, "dgu"), personName],
   ["NAME", new RegExp(`^[ \\t]*(?:Dear|Hi|Hello|Hey|Hallo|Liebe|Lieber|Bonjour|Cher|Chère|Hola|Querid[oa]|Estimad[oa]|Olá|Oi|Prezad[oa])[ \\t]+(${NAME_WORDS})(?=[ \\t]*(?:[,!:]|\\r?$))`, "dgmu"), personName],
   ["NAME", new RegExp(`^[ \\t]*${SIGN_OFF}[ \\t]*[,.!]?[ \\t]*\\r?\\n[ \\t]*(${NAME_WORDS})[ \\t]*(?=\\r?$)`, "dgmu"), personName],
+  ["NAME", new RegExp(`(?<![${JA_KANJI}])([${JA_KANJI}]{2,4}|[${JA_KANJI}]{1,3}[ 　][${JA_KANJI}]{1,3})(?=さん|さま|様(?![子式々相])|氏(?=[はがのにをもとへ]|から|より))`, "dg"), jaName],
+  ["NAME", new RegExp(`(?<![${JA_KATA}・])([${JA_KATA}]{2,10}(?:・[${JA_KATA}]{2,10})?)(?=さん|さま|様|氏(?=[はがのにをもとへ]|から|より))`, "dg"), jaName],
+  ["NAME", /(?<![가-힣])([가-힣]{2,4})(?= ?(?:님|씨)(?:[^가-힣]|$|께|에게|한테|이|가|은|는|을|를|의|도|과|와|만|요|랑))/dg, koName],
   ["NAME", new RegExp(`(?:我叫|我的名字(?:是|叫))([${HAN}]{2,3})(?=[，,。.！!、；;\\s]|$)`, "dg"), (v) => !/^[了做过着他她你我它们]/.test(v)],
 
   ["ADDRESS", new RegExp(`(?<!邮箱|邮件|IP|IP |网络|钱包|链接|電郵|郵箱|郵件|網[絡路址]|錢包|連結|メール|메일|메일 |웹 |웹사이트 )(?:地址|住址|住所|所在地|お届け先|주소|배송지)["”]?\\s*[:：]\\s*["“]?([^\\n"”，。；;]{5,80}?)(?=[\\n"”，。；;]|$|\\s+[${CJK}]{2,6}[:：])`, "dg"),

@@ -131,7 +131,7 @@ test("restore tolerates model edits, inserts values literally, reports unknown t
 
 test("stays fast on large and hostile input", () => {
   const inputs = ["a".repeat(1e6), "1".repeat(1e6), "1 ".repeat(5e5), "a:".repeat(5e5), "://a".repeat(2.5e5),
-    "token:".repeat(1.6e5), "地址:".repeat(3e5), "Name: John ".repeat(9e4), "Nome: Ana de ".repeat(8e4), "Hi Anna Bob Cid Dee\n".repeat(5e4), "my name is Aa Bb ".repeat(6e4), "Best regards,\nAnna\n".repeat(5e4), "我叫王小明，".repeat(1e5), "氏名：佐藤 ".repeat(1.5e5), "01 23 ".repeat(1.6e5), "Adresse: ".repeat(1e5), "0.12.34".repeat(1.4e5), "A1".repeat(5e5), "bob@example.com 13800138000\n".repeat(2e4)];
+    "token:".repeat(1.6e5), "地址:".repeat(3e5), "Name: John ".repeat(9e4), "Nome: Ana de ".repeat(8e4), "Hi Anna Bob Cid Dee\n".repeat(5e4), "my name is Aa Bb ".repeat(6e4), "Best regards,\nAnna\n".repeat(5e4), "我叫王小明，".repeat(1e5), "田中さん".repeat(2e5), "スミス".repeat(3e5) + "さん", "김민수 ".repeat(2e5) + "씨", "氏名：佐藤 ".repeat(1.5e5), "01 23 ".repeat(1.6e5), "Adresse: ".repeat(1e5), "0.12.34".repeat(1.4e5), "A1".repeat(5e5), "bob@example.com 13800138000\n".repeat(2e4)];
   for (const s of inputs) {
     const t = performance.now();
     detect(s);
@@ -182,5 +182,35 @@ test("greetings and sign-offs without a person's name are left alone", () => {
     "Liebe Grüße,\nHallo zusammen",
     "my name is not important",
     "我叫了外卖。我叫他明天来。",
+  ]) assert.equal(m(s), s);
+});
+
+test("Japanese and Korean names before an honorific", () => {
+  const cases = [
+    ["田中さん、お疲れ様です。明日の会議の件で田中さんに確認しました。", "[NAME_1]さん、お疲れ様です。明日の会議の件で[NAME_1]さんに確認しました。"],
+    ["山田太郎様\nいつもお世話になっております。", "[NAME_1]様\nいつもお世話になっております。"],
+    ["佐々木様のご依頼の件", "[NAME_1]様のご依頼の件"],
+    ["鈴木 一郎様、鈴木　一郎さま", "[NAME_1]様、[NAME_2]さま"],
+    ["スミスさんから連絡がありました。", "[NAME_1]さんから連絡がありました。"],
+    ["田中氏は会見で", "[NAME_1]氏は会見で"],
+    ["김민수님, 안녕하세요. 김민수님께 보낼 계약서입니다.", "[NAME_1]님, 안녕하세요. [NAME_1]님께 보낼 계약서입니다."],
+    ["박지영 씨가 전화했어요.", "[NAME_1] 씨가 전화했어요."],
+    ["이영희씨는 회의에 늦었다.", "[NAME_1]씨는 회의에 늦었다."],
+  ];
+  for (const [input, want] of cases) assert.equal(m(input), want, input);
+});
+
+test("honorifics after roles and common words are left alone", () => {
+  for (const s of [
+    "お客様各位\n皆様、お疲れ様です。ご苦労様でした。",
+    "店員さんに聞きました。運転手さんと大家さんと先生。",
+    "パン屋さんと本屋さん、患者様へのご案内、ご担当者様、契約者様",
+    "上記同様に設計仕様を確認し、様子を見る。氏名：",
+    "スタッフさん、ユーザーさん、ママさん、オーナー様",
+    "고객님, 회원님, 선생님, 사장님 안녕하세요.",
+    "아저씨가 왔어요. 아가씨도. 부모님께 감사드립니다.",
+    "담당자님 확인 부탁드립니다. 팀장님과 교수님.",
+    "날씨가 좋아요. 씨앗을 심었다. 하나님과 부처님.",
+    "宫殿、太和殿、摄氏20度、姓氏、欧阳氏家族、司马氏、王氏宗祠",
   ]) assert.equal(m(s), s);
 });
