@@ -6,6 +6,15 @@ This is the same code that runs on omask.com and in the omask extension for Chro
 
 > **中文简介：** 这是 omask 的识别引擎。它会在文字发给 AI 之前，找出姓名、电话、证件号、邮箱、卡号和密钥，换成 `[NAME_1]` 这类标记；AI 回复后再换回真实内容。omask.com 网站和 Chrome、Edge 扩展用的就是这份代码。公开出来是为了让任何人都能核实：识别全部在你的设备上进行，不联网。
 
+## Try it
+
+- [Mask text before pasting it into AI](https://omask.com/) and restore the reply
+- [Cover faces and private text in screenshots](https://omask.com/image/)
+- [Mask Word, Excel, PowerPoint and PDF files](https://omask.com/file/)
+- [Guides](https://omask.com/guides/): redacting a PDF before uploading it to ChatGPT, anonymising an Excel customer list, and more
+
+All of them run in your browser; nothing you open is uploaded.
+
 ## What it finds
 
 | Mark | What | How |
@@ -36,7 +45,7 @@ restore("Hi [NAME_1], we emailed [EMAIL_1].", masked.vault).text;
 // Hi Jane Cooper, we emailed jane.cooper@example.com.
 ```
 
-- `detect(text, { types, customWords })` returns what was found: `{ start, end, type, value }`.
+- `detect(text, { types, customWords, knownNames })` returns what was found: `{ start, end, type, value }`. `knownNames` are names the caller already knows, such as the values under a “Name” column of a spreadsheet; they are found wherever they appear.
 - `mask(text, { vault, keep, types, customWords })` returns `{ text, segments, vault }`. Pass the vault back in to keep marks stable across messages. Values in `keep` stay as they are.
 - `restore(text, vault)` returns `{ text, restored, unknown }`. It tolerates the small changes chat models make to marks: case, spaces, `【】` and Markdown escapes.
 
@@ -52,7 +61,7 @@ grep -nE "fetch|XMLHttpRequest|WebSocket|sendBeacon|https?://" src/*.js
 
 The one line it finds builds `new URL("http://[…]")` only to check whether a string is a valid IPv6 address; nothing is requested.
 
-**omask.com cannot send your text anywhere.** Its pages are served with a Content Security Policy of `connect-src 'none'`, so the browser itself blocks any connection from the text tool. The image tool allows `connect-src 'self'`, only to download its own face finder from omask.com. You can see the policy in your browser's developer tools, under Network, in the page's response headers.
+**omask.com cannot send your text anywhere.** Its pages are served with a Content Security Policy of `connect-src 'none'`, so the browser itself blocks any connection from the text tool. The image and file tools allow `connect-src 'self'`, only to download their own helpers from omask.com (the face finder, the text reader for screenshots and scanned pages, and the PDF reader); they cannot reach any other server. You can see the policy in your browser's developer tools, under Network, in the page's response headers.
 
 **The extension runs this exact file.** Each release here is tagged with the extension's version (for example `v0.5.0`). To compare, install the extension, find its folder (on `chrome://extensions`, turn on Developer mode and note the ID; the folder is under your browser profile, in `Extensions/<ID>/<version>_0/`), then:
 
