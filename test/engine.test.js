@@ -139,3 +139,11 @@ test("stays fast on large and hostile input", () => {
     assert.ok(ms < 3000, `${s.slice(0, 12)}… took ${ms | 0} ms`);
   }
 });
+
+test("role labels in contracts mark names, in every language", () => {
+  const cases = [["Tenant: Michael Johnson", "Michael Johnson"], ["承租人：王芳", "王芳"], ["租客：陳大文", "陳大文"], ["賃借人：山田花子", "山田花子"],
+    ["임차인: 김민지", "김민지"], ["Mieter: Hans Müller", "Hans Müller"], ["Locataire : Jean Dupont", "Jean Dupont"],
+    ["Inquilino: João Silva", "João Silva"], ["Arrendatario: Juan Pérez", "Juan Pérez"]];
+  for (const [text, name] of cases) assert.deepEqual(detect(text).filter((s) => s.type === "NAME").map((s) => s.value), [name], text);
+  for (const text of ["客户：明天联系", "The client: we met", "Student: yes"]) assert.equal(detect(text).length, 0, text);
+});

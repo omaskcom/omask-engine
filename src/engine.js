@@ -179,12 +179,12 @@ const RULES = [
     (v) => !/^(?:127\.|0\.0\.0\.0|255\.)/.test(v)],
   ["IP", /(?<![\w:.])[0-9a-f:]{6,39}(?![\w:])/dgi, isIPv6],
 
-  ["NAME", new RegExp(`(?:姓名|联系人|收件人|收货人|寄件人|申请人|负责人|法定代表人|经办人|患者|户名|聯絡人|聯繫人|收貨人|申請人|負責人|經辦人|戶名|病人)["”]?\\s*[:：]\\s*["“]?([${HAN}·]{2,4}?)(?=[^${HAN}·]|$|电话|手机|身份|性别|年龄|地址|邮箱|先生|女士|電話|手機|手提|身分|性別|年齡|電郵|郵箱|小姐)`, "dg")],
+  ["NAME", new RegExp(`(?:姓名|联系人|收件人|收货人|寄件人|申请人|负责人|法定代表人|经办人|患者|户名|聯絡人|聯繫人|收貨人|申請人|負責人|經辦人|戶名|病人|承租人|出租人|租客|租户|租戶|房东|房東|业主|業主|买方|賣方|买家|賣家|卖方|買方|委托人|委託人|投保人|被保险人|被保險人|借款人|担保人|擔保人)["”]?\\s*[:：]\\s*["“]?([${HAN}·]{2,4}?)(?=[^${HAN}·]|$|电话|手机|身份|性别|年龄|地址|邮箱|先生|女士|電話|手機|手提|身分|性別|年齡|電郵|郵箱|小姐)`, "dg")],
   ["NAME", /\b(?:[Ff]irst|[Ll]ast|[Ff]ull|[Cc]ustomer|[Pp]atient|[Cc]ontact|[Uu]ser)[ _]?[Nn]ame["']?\s*[:=]\s*["']?(\p{Lu}[\p{L}'’-]+(?:[ \t]\p{Lu}[\p{L}'’.-]*){0,3})/dgu],
-  ["NAME", /\b(?:[Nn]ame|NAME|[Cc]ontact|[Pp]atient|[Cc]ustomer|[Aa]ttn)["']?\s*[:=]\s*["']?(\p{Lu}[\p{L}'’-]+(?:[ \t]\p{Lu}[\p{L}'’.-]*){1,3})/dgu],
-  ["NAME", new RegExp(`(?:氏名|お?名前|担当者名?|宛名|受取人|お客様名|顧客名)["”]?\\s*[:：]\\s*["“]?([${KANA}]{1,6}?[ 　](?!電話|携帯|住所|メール|性別|年齢|生年)[${KANA}]{1,6}?|[${KANA}]{2,8}?)(?=様|さん|[^${KANA}]|$)`, "dg")],
-  ["NAME", /(?:이름|성명|성함|고객명|담당자명?|수신인|받는 ?사람|예금주)["”]?\s*[:：]\s*["“]?([가-힣]{2,5}?)(?=님|씨|전화|연락처|주소|[^가-힣]|$)/dg],
-  ["NAME", new RegExp(`(?<!\\p{L})(?:[Vv]orname|[Nn]achname|[Kk]unde|[Aa]nsprechpartner(?:in)?|[Nn]om(?: complet| de famille)?|[Pp]rénom|[Nn]ombre(?: completo| y apellidos)?|[Aa]pellidos?|[Nn]ome(?: completo)?|[Ss]obrenome|[Cc]liente|[Cc]ontacto|[Cc]ontato)["']?\\s*[:=]\\s*["']?(${LATIN_NAME})`, "dgu")],
+  ["NAME", /\b(?:[Nn]ame|NAME|[Cc]ontact|[Pp]atient|[Cc]ustomer|[Aa]ttn|[Tt]enant|[Ll]andlord|[Aa]pplicant|[Cc]lient|[Rr]ecipient|[Ee]mployee|[Bb]orrower|[Gg]uarantor|[Pp]olicyholder|[Ii]nsured|[Bb]uyer|[Ss]eller|[Ss]tudent)["']?\s*[:=]\s*["']?(\p{Lu}[\p{L}'’-]+(?:[ \t]\p{Lu}[\p{L}'’.-]*){1,3})/dgu],
+  ["NAME", new RegExp(`(?:氏名|お?名前|担当者名?|宛名|受取人|お客様名|顧客名|賃借人|賃貸人|借主|貸主|契約者名?|申込者名?|患者名?)["”]?\\s*[:：]\\s*["“]?([${KANA}]{1,6}?[ 　](?!電話|携帯|住所|メール|性別|年齢|生年)[${KANA}]{1,6}?|[${KANA}]{2,8}?)(?=様|さん|[^${KANA}]|$)`, "dg")],
+  ["NAME", /(?:이름|성명|성함|고객명?|담당자명?|수신인|받는 ?사람|예금주|임차인|임대인|계약자|신청인|신청자|환자)["”]?\s*[:：]\s*["“]?([가-힣]{2,5}?)(?=님|씨|전화|연락처|주소|[^가-힣]|$)/dg],
+  ["NAME", new RegExp(`(?<!\\p{L})(?:[Vv]orname|[Nn]achname|[Kk]unde|[Aa]nsprechpartner(?:in)?|[Nn]om(?: complet| de famille)?|[Pp]rénom|[Nn]ombre(?: completo| y apellidos)?|[Aa]pellidos?|[Nn]ome(?: completo)?|[Ss]obrenome|[Cc]liente|[Cc]ontacto|[Cc]ontato|[Mm]ieter(?:in)?|[Vv]ermieter(?:in)?|[Aa]ntragsteller(?:in)?|[Ee]mpfänger(?:in)?|[Pp]atient(?:in)?|[Ll]ocataire|[Bb]ailleur|[Cc]lient|[Dd]estinataire|[Dd]emandeur|[Ii]nquilino|[Aa]rrendatario|[Aa]rrendador|[Ll]ocatário|[Ll]ocador|[Ss]olicitante|[Dd]estinatário|[Dd]estinatario|[Pp]aciente)["']?\\s*[:=]\\s*["']?(${LATIN_NAME})`, "dgu")],
   ["NAME", new RegExp(`(?<!\\p{L})(?:Herrn?|Frau|Mme|Mlle|M\\.|Sra?\\.|Señora?)[ \\t]+(${LATIN_NAME})`, "dgu")],
   ["NAME", /\b(?:Mr|Mrs|Ms|Dr|Prof)\.?[ \t]+(\p{Lu}[\p{L}'’-]+(?:[ \t]\p{Lu}[\p{L}'’-]+){0,2})/dgu],
 
