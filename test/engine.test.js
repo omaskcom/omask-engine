@@ -131,7 +131,7 @@ test("restore tolerates model edits, inserts values literally, reports unknown t
 
 test("stays fast on large and hostile input", () => {
   const inputs = ["a".repeat(1e6), "1".repeat(1e6), "1 ".repeat(5e5), "a:".repeat(5e5), "://a".repeat(2.5e5),
-    "token:".repeat(1.6e5), "地址:".repeat(3e5), "Name: John ".repeat(9e4), "Nome: Ana de ".repeat(8e4), "氏名：佐藤 ".repeat(1.5e5), "01 23 ".repeat(1.6e5), "Adresse: ".repeat(1e5), "0.12.34".repeat(1.4e5), "A1".repeat(5e5), "bob@example.com 13800138000\n".repeat(2e4)];
+    "token:".repeat(1.6e5), "地址:".repeat(3e5), "Name: John ".repeat(9e4), "Nome: Ana de ".repeat(8e4), "Hi Anna Bob Cid Dee\n".repeat(5e4), "my name is Aa Bb ".repeat(6e4), "Best regards,\nAnna\n".repeat(5e4), "我叫王小明，".repeat(1e5), "氏名：佐藤 ".repeat(1.5e5), "01 23 ".repeat(1.6e5), "Adresse: ".repeat(1e5), "0.12.34".repeat(1.4e5), "A1".repeat(5e5), "bob@example.com 13800138000\n".repeat(2e4)];
   for (const s of inputs) {
     const t = performance.now();
     detect(s);
@@ -146,4 +146,41 @@ test("role labels in contracts mark names, in every language", () => {
     ["Inquilino: João Silva", "João Silva"], ["Arrendatario: Juan Pérez", "Juan Pérez"]];
   for (const [text, name] of cases) assert.deepEqual(detect(text).filter((s) => s.type === "NAME").map((s) => s.value), [name], text);
   for (const text of ["客户：明天联系", "The client: we met", "Student: yes"]) assert.equal(detect(text).length, 0, text);
+});
+
+test("names without a label: self-introductions, greetings and sign-offs", () => {
+  const cases = [
+    ["My name is Anna Becker and I need help with invoice 2291.", "My name is [NAME_1] and I need help with invoice 2291."],
+    ["Hi Anna,\nThanks for the update. Anna will call tomorrow.", "Hi [NAME_1],\nThanks for the update. [NAME_1] will call tomorrow."],
+    ["Dear John Smith,\nplease find the contract attached.", "Dear [NAME_1],\nplease find the contract attached."],
+    ["Thanks for your help.\n\nBest regards,\nMaria Garcia", "Thanks for your help.\n\nBest regards,\n[NAME_1]"],
+    ["Cheers,\nSean O'Brien\nSales, Acme", "Cheers,\n[NAME_1]\nSales, Acme"],
+    ["Hallo Jürgen,\nkurze Frage.\n\nViele Grüße\nAnna", "Hallo [NAME_1],\nkurze Frage.\n\nViele Grüße\n[NAME_2]"],
+    ["Bonjour Élodie,\nJe m'appelle Pierre Martin.", "Bonjour [NAME_1],\nJe m'appelle [NAME_2]."],
+    ["Hola Lucía,\nme llamo Carlos Ruiz.", "Hola [NAME_1],\nme llamo [NAME_2]."],
+    ["Olá João,\nmeu nome é Ana Souza.", "Olá [NAME_1],\nmeu nome é [NAME_2]."],
+    ["你好，我叫王小明，想咨询一下。", "你好，我叫[NAME_1]，想咨询一下。"],
+  ];
+  for (const [input, want] of cases) assert.equal(m(input), want, input);
+});
+
+test("greetings and sign-offs without a person's name are left alone", () => {
+  for (const s of [
+    "Hi ChatGPT, please summarise this.",
+    "Hey Claude, can you help?",
+    "Hello World",
+    "Dear Sir or Madam,",
+    "Dear Hiring Manager,",
+    "Dear Valued Customer,",
+    "Hi team,\nHi all,\nHello everyone!\nHi there,\nHello Again",
+    "Hi Mom,",
+    "Dear Diary,\nHey Google, set a timer",
+    "Regards,\nAcme Corp",
+    "Best regards,\nThe Acme Team",
+    "Thanks,\nCustomer Support",
+    "Thanks!\nSent from my iPhone",
+    "Liebe Grüße,\nHallo zusammen",
+    "my name is not important",
+    "我叫了外卖。我叫他明天来。",
+  ]) assert.equal(m(s), s);
 });

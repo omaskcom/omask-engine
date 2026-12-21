@@ -102,6 +102,21 @@ const digitCount = (s) => s.replace(/\D/g, "").length;
 const KANA = "\\u3005\\u3040-\\u30ff\\u4e00-\\u9fff";
 const LATIN_NAME = "\\p{Lu}[\\p{L}'’-]+(?:[ \\t](?:(?:da|de|do|dos|das|del|la|le|di|du|von|van|der|den|y|e)[ \\t]){0,2}\\p{Lu}[\\p{L}'’.-]*){0,4}";
 
+// Up to three capitalised words that end in a lowercase letter, so "ChatGPT" and "IT" are not names.
+const NAME_WORD = "\\p{Lu}[\\p{L}'’-]*\\p{Ll}(?![\\p{L}'’-])";
+const NAME_WORDS = `${NAME_WORD}(?:[ \\t]${NAME_WORD}){0,2}`;
+
+// Words that follow "Hi", "Dear" or a sign-off without being a person's name.
+const NOT_NAME = new Set(`sir sirs madam madame team all everyone everybody there customer customers client clients hiring manager
+  managers valued friend friends guys folks colleague colleagues support service sales admin member members partner partners user
+  users reader readers committee board editor recruiter mom mum dad mother father sister brother grandma grandpa boss chat claude
+  gemini copilot deepseek bard siri alexa assistant bot world mr mrs ms miss dr prof again back good morning afternoon evening
+  thanks thank please the department office desk hr finance grüße gruß kollegen kolleginnen kunden damen herren leute freunde
+  alle zusammen amigos todos equipe equipo tous amis monsieur señor señora senhor senhora cliente mundo welt monde diary google
+  apple microsoft amazon openai corp inc ltd llc gmbh limited company group`.split(/\s+/));
+const personName = (v) => !v.split(/[ \t]+/).some((w) => NOT_NAME.has(w.toLowerCase()));
+const SIGN_OFF = "(?:(?:Best|Kind|Warm(?:est)?)[ \\t]+[Rr]egards|Regards|Best(?:[ \\t]+wishes)?|Thanks|Thank[ \\t]+you|Many[ \\t]+thanks|Cheers|Sincerely(?:[ \\t]+yours)?|Yours[ \\t]+(?:sincerely|truly)|Viele[ \\t]+Grüße|Liebe[ \\t]+Grüße|Beste[ \\t]+Grüße|Mit[ \\t]+freundlichen[ \\t]+Grüßen|Cordialement|Bien[ \\t]+à[ \\t]+vous|Saludos(?:[ \\t]+cordiales)?|Un[ \\t]+saludo|Atenciosamente|Abraços|Att)";
+
 // Values after "password:" that are code or config references, not secrets.
 const NOT_SECRET =
   /^(?:string|number|boolean|null|none|nil|undefined|true|false|required|optional)$|^(?:\$[{(]|\{\{|<\w+>$|process\.env|os\.|env\.|\[[A-Z]+_\d+\])/i;
@@ -187,6 +202,11 @@ const RULES = [
   ["NAME", new RegExp(`(?<!\\p{L})(?:[Vv]orname|[Nn]achname|[Kk]unde|[Aa]nsprechpartner(?:in)?|[Nn]om(?: complet| de famille)?|[Pp]rénom|[Nn]ombre(?: completo| y apellidos)?|[Aa]pellidos?|[Nn]ome(?: completo)?|[Ss]obrenome|[Cc]liente|[Cc]ontacto|[Cc]ontato|[Mm]ieter(?:in)?|[Vv]ermieter(?:in)?|[Aa]ntragsteller(?:in)?|[Ee]mpfänger(?:in)?|[Pp]atient(?:in)?|[Ll]ocataire|[Bb]ailleur|[Cc]lient|[Dd]estinataire|[Dd]emandeur|[Ii]nquilino|[Aa]rrendatario|[Aa]rrendador|[Ll]ocatário|[Ll]ocador|[Ss]olicitante|[Dd]estinatário|[Dd]estinatario|[Pp]aciente)["']?\\s*[:=]\\s*["']?(${LATIN_NAME})`, "dgu")],
   ["NAME", new RegExp(`(?<!\\p{L})(?:Herrn?|Frau|Mme|Mlle|M\\.|Sra?\\.|Señora?)[ \\t]+(${LATIN_NAME})`, "dgu")],
   ["NAME", /\b(?:Mr|Mrs|Ms|Dr|Prof)\.?[ \t]+(\p{Lu}[\p{L}'’-]+(?:[ \t]\p{Lu}[\p{L}'’-]+){0,2})/dgu],
+  // Names without a label: "my name is …", "Hi …," at the start of a line, and the line under a sign-off.
+  ["NAME", new RegExp(`(?<!\\p{L})(?:[Mm]y[ \\t]+name(?:[ \\t]+is|'s|’s)|[Jj]e[ \\t]+m'appelle|[Jj]e[ \\t]+m’appelle|[Ii]ch[ \\t]+heiße|[Mm]ein[ \\t]+Name[ \\t]+ist|[Mm]e[ \\t]+llamo|[Mm]i[ \\t]+nombre[ \\t]+es|[Mm]eu[ \\t]+nome[ \\t]+é|[Mm]e[ \\t]+chamo)[ \\t]+(${NAME_WORDS})`, "dgu"), personName],
+  ["NAME", new RegExp(`^[ \\t]*(?:Dear|Hi|Hello|Hey|Hallo|Liebe|Lieber|Bonjour|Cher|Chère|Hola|Querid[oa]|Estimad[oa]|Olá|Oi|Prezad[oa])[ \\t]+(${NAME_WORDS})(?=[ \\t]*(?:[,!:]|\\r?$))`, "dgmu"), personName],
+  ["NAME", new RegExp(`^[ \\t]*${SIGN_OFF}[ \\t]*[,.!]?[ \\t]*\\r?\\n[ \\t]*(${NAME_WORDS})[ \\t]*(?=\\r?$)`, "dgmu"), personName],
+  ["NAME", new RegExp(`(?:我叫|我的名字(?:是|叫))([${HAN}]{2,3})(?=[，,。.！!、；;\\s]|$)`, "dg"), (v) => !/^[了做过着他她你我它们]/.test(v)],
 
   ["ADDRESS", new RegExp(`(?<!邮箱|邮件|IP|IP |网络|钱包|链接|電郵|郵箱|郵件|網[絡路址]|錢包|連結|メール|메일|메일 |웹 |웹사이트 )(?:地址|住址|住所|所在地|お届け先|주소|배송지)["”]?\\s*[:：]\\s*["“]?([^\\n"”，。；;]{5,80}?)(?=[\\n"”，。；;]|$|\\s+[${CJK}]{2,6}[:：])`, "dg"),
     (v) => new RegExp(`[${CJK}]`).test(v)],
