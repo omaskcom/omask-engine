@@ -1,0 +1,19 @@
+{
+  "name": "omask-engine",
+  "version": "0.5.0",
+  "description": "The engine of omask: finds personal data in text and replaces it with marks like [NAME_1] before it reaches an AI chat, then restores the reply. Pure JavaScript, no network.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "homepage": "https://omask.com",
+  "repository": "github:omaskcom/omask-engine",
+  "exports": {
+    ".": "./src/engine.js",
+    "./cover": "./src/cover.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
