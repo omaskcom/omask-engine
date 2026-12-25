@@ -2,18 +2,20 @@
 
 The engine of [omask](https://omask.com). It finds personal data in text, such as names, phone numbers, ID numbers, emails, card numbers and keys, and swaps it for marks like `[NAME_1]` before the text reaches an AI chat. When the AI replies, it puts the real values back.
 
-This is the same code that runs on omask.com and in the omask extension for Chrome and Edge, published so anyone can check what it does. It has no dependencies and makes no network requests.
+This is the same code that runs on omask.com and in the omask extension for Chrome, Edge and Firefox, published so anyone can check what it does. It has no dependencies and makes no network requests.
 
-> **中文简介：** 这是 omask 的识别引擎。它会在文字发给 AI 之前，找出姓名、电话、证件号、邮箱、卡号和密钥，换成 `[NAME_1]` 这类标记；AI 回复后再换回真实内容。omask.com 网站和 Chrome、Edge 扩展用的就是这份代码。公开出来是为了让任何人都能核实：识别全部在你的设备上进行，不联网。
+> **中文简介：** 这是 omask 的识别引擎。它会在文字发给 AI 之前，找出姓名、电话、证件号、邮箱、卡号和密钥，换成 `[NAME_1]` 这类标记；AI 回复后再换回真实内容。omask.com 网站和 Chrome、Edge、Firefox 扩展用的就是这份代码。公开出来是为了让任何人都能核实：识别全部在你的设备上进行，不联网。
 
 ## Try it
 
 - [Mask text before pasting it into AI](https://omask.com/) and restore the reply
 - [Cover faces and private text in screenshots](https://omask.com/image/)
 - [Mask Word, Excel, PowerPoint and PDF files](https://omask.com/file/)
+- [See what can still be read in a redacted PDF](https://omask.com/check/)
+- [Put a watermark on a copy of your ID](https://omask.com/watermark/)
 - [Guides](https://omask.com/guides/): redacting a PDF before uploading it to ChatGPT, anonymising an Excel customer list, and more
 
-All of them run in your browser; nothing you open is uploaded.
+All of them run in your browser; nothing you open is uploaded. This repository holds the text engine and the image covers. The code that reads files, checks redacted PDFs and draws watermarks is not in it.
 
 ## What it finds
 
@@ -21,7 +23,7 @@ All of them run in your browser; nothing you open is uploaded.
 |---|---|---|
 | `EMAIL` | Email addresses | by format |
 | `PHONE` | Phone numbers in international format (`+852 …`, `+1 …`), and national formats of mainland China, Taiwan, Japan, Korea, Brazil, Spain, much of Europe and North America | by format |
-| `ID` | ID numbers: China resident ID (with its check digit), Hong Kong, Taiwan (with its checksum), Japan My Number, India Aadhaar and PAN, UK National Insurance, Korea resident registration, Brazil CPF and CNPJ, Spain DNI/NIE, Mexico CURP and RFC, France NIR, Germany social insurance, US SSN; passport numbers after a label | by format, with checksums where the format has one |
+| `ID` | ID numbers: China resident ID (with its check digit), Hong Kong, Taiwan (with its checksum), Japan My Number, India Aadhaar and PAN, UK National Insurance, Korea resident registration, Brazil CPF and CNPJ, Spain DNI/NIE, Mexico CURP and RFC, France NIR, Germany social insurance, US SSN, Singapore NRIC and FIN, Malaysia MyKad, Indonesia NIK, Thai ID cards; numbers from Vietnam, the Philippines and Cambodia and passport numbers after a label | by format, with checksums where the format has one, or by label |
 | `CARD` | Bank card numbers (Luhn check) and IBANs (mod-97 check) | by format |
 | `SECRET` | Private keys, API keys of well-known services, and passwords after a label such as `password:` | by format and label |
 | `IP` | IPv4 and IPv6 addresses | by format |
@@ -29,7 +31,7 @@ All of them run in your browser; nothing you open is uploaded.
 | `ADDRESS` | Addresses after a label | by label |
 | `CUSTOM` | Words you list yourself | exact match |
 
-**What it can miss:** names and addresses in the middle of a sentence with no label or greeting. Read the masked text before you send it. Masking is not full anonymisation: job titles, dates and unusual details can still identify someone.
+**What it can miss:** names and addresses in the middle of a sentence with no label or greeting. Read the masked text before you send it. omask.com also offers an optional name finder for ordinary sentences, a model that runs in your browser; it is not in this repository. Masking is not full anonymisation: job titles, dates and unusual details can still identify someone.
 
 ## Use
 
@@ -61,15 +63,15 @@ grep -nE "fetch|XMLHttpRequest|WebSocket|sendBeacon|https?://" src/*.js
 
 The one line it finds builds `new URL("http://[…]")` only to check whether a string is a valid IPv6 address; nothing is requested.
 
-**omask.com cannot send your text anywhere.** Its pages are served with a Content Security Policy of `connect-src 'none'`, so the browser itself blocks any connection from the text tool. The image and file tools allow `connect-src 'self'`, only to download their own helpers from omask.com (the face finder, the text reader for screenshots and scanned pages, and the PDF reader); they cannot reach any other server. You can see the policy in your browser's developer tools, under Network, in the page's response headers.
+**omask.com cannot send your text anywhere.** The text page is served with a Content Security Policy of `connect-src 'none'`, so the browser itself blocks any connection from it. Its optional name finder runs in two workers: one downloads the model from omask.com and is never given your text, the other reads the text and may connect to nothing. The image, file, PDF check and watermark pages allow `connect-src 'self'`, only to download their own helpers from omask.com (the face finder, the text reader for screenshots and scanned pages, and the PDF reader); they cannot reach any other server. You can see the policy in your browser's developer tools, under Network, in the page's response headers.
 
-**The extension runs this exact file.** Each release here is tagged with the extension's version (for example `v0.5.0`). To compare, install the extension, find its folder (on `chrome://extensions`, turn on Developer mode and note the ID; the folder is under your browser profile, in `Extensions/<ID>/<version>_0/`), then:
+**The extension runs this exact file.** Each release here is tagged with the first extension version that has it: `v0.7.0` is also the engine of 0.7.1 and 0.7.2. To compare, install the extension, find its folder (on `chrome://extensions`, turn on Developer mode and note the ID; the folder is under your browser profile, in `Extensions/<ID>/<version>_0/`), then:
 
 ```sh
 shasum -a 256 src/engine.js "<extension folder>/engine.js"
 ```
 
-The two hashes should be the same. The extension asks only for the `storage` permission and runs only on chatgpt.com, chat.openai.com, claude.ai, gemini.google.com and chat.deepseek.com.
+The two hashes should be the same. The extension asks only for the `storage` permission and runs only on the chat sites its manifest lists: ChatGPT, Claude, Gemini, DeepSeek, Grok, Perplexity, Kimi, Qwen, Qianwen, Doubao, Dola, Yuanbao, ChatGLM, Z.ai, Wenxin and MiniMax.
 
 **Run the tests:**
 
