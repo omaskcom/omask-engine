@@ -214,3 +214,25 @@ test("honorifics after roles and common words are left alone", () => {
     "宫殿、太和殿、摄氏20度、姓氏、欧阳氏家族、司马氏、王氏宗祠",
   ]) assert.equal(m(s), s);
 });
+
+test("Southeast Asian ID numbers", () => {
+  const cases = [
+    ["NRIC S1234567D and FIN F1234567N, T0123456G", "NRIC [ID_1] and FIN [ID_2], [ID_3]"],
+    ["wrong letter S1234567A, part number S7654321Z", "wrong letter S1234567A, part number S7654321Z"],
+    ["MyKad 900101-14-5678 / 901301-14-5678 / 900101-00-5678", "MyKad [ID_1] / 901301-14-5678 / 900101-00-5678"],
+    ["No. KP lama\nIC No: 900101145678", "No. KP lama\nIC No: [ID_1]"],
+    ["NIK 3171014501900001 (perempuan)", "NIK [ID_1] (perempuan)"],
+    ["NIK: 3171014501900001 NAMA: x", "NIK: [ID_1] NAMA: x"],
+    ["order 9999999999999999, 3171019901900001", "order 9999999999999999, 3171019901900001"],
+    ["1-1017-01234-56-1 / 1-1017-01234-56-2", "[ID_1] / 1-1017-01234-56-2"],
+    ["เลขประจำตัวประชาชน: 1101701234561", "เลขประจำตัวประชาชน: [ID_1]"],
+    ["Số CCCD: 001090012345, hộ chiếu: B1234567", "Số CCCD: [ID_1], hộ chiếu: [ID_2]"],
+    ["Căn cước công dân số: 079203001234", "Căn cước công dân số: [ID_1]"],
+    ["SSS No.: 34-1234567-8\nTIN: 123-456-789-000\nPhilHealth: 12-345678901-2", "SSS No.: [ID_1]\nTIN: [ID_2]\nPhilHealth: [ID_3]"],
+    ["អត្តសញ្ញាណប័ណ្ណ៖ 012345678", "អត្តសញ្ញាណប័ណ្ណ៖ [ID_1]"],
+    ["timestamps 1767225600000 and 1767225600123", "timestamps 1767225600000 and 1767225600123"],
+    ["4111111111111111", "[CARD_1]"],
+    ["PIC: 123456, TOPIC: 20261224, music: 1234567", "PIC: 123456, TOPIC: 20261224, music: 1234567"],
+  ];
+  for (const [input, want] of cases) assert.equal(m(input), want, input);
+});

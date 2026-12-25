@@ -15,7 +15,7 @@ export function toBox(x1, y1, x2, y2, width, height) {
 }
 
 // Small seeded generator, so a box keeps its pattern when the image is redrawn.
-function random(seed) {
+export function random(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;

@@ -97,6 +97,35 @@ function nir(value) {
   return 97 - (Number(v.slice(0, 13)) % 97) === Number(v.slice(13));
 }
 
+// Singapore NRIC and FIN: seven weighted digits decide the last letter, with a different table for each first letter.
+function nric(value) {
+  const v = value.toUpperCase();
+  let sum = { S: 0, F: 0, T: 4, G: 4, M: 3 }[v[0]];
+  [2, 7, 6, 5, 4, 3, 2].forEach((w, i) => (sum += w * v[i + 1]));
+  return { S: "JZIHGFEDCBA", T: "JZIHGFEDCBA", F: "XWUTRQPNMLK", G: "XWUTRQPNMLK", M: "XWUTRQPNJLK" }[v[0]][sum % 11] === v[8];
+}
+
+// Malaysia MyKad: a birth date, then a place-of-birth code; the codes left out here were never given out.
+function myKad(value) {
+  const d = digitsOf(value);
+  const place = +d.slice(6, 8);
+  return validDate(+d.slice(2, 4), +d.slice(4, 6)) && place > 0 && place < 94 && !(place > 16 && place < 21) && ![69, 70, 73, 80, 81].includes(place);
+}
+
+// Indonesia NIK: province, regency, district, then a birth date whose day is 40 higher for women.
+function nik(d) {
+  const day = +d.slice(6, 8);
+  return /^(?:1[1-9]|21|3[1-6]|5[1-3]|6[1-5]|7[1-6]|8[12]|9[1-7])(?!00)\d\d(?!00)/.test(d) && validDate(+d.slice(8, 10), day > 40 ? day - 40 : day);
+}
+
+// Thailand: the thirteenth digit checks the first twelve.
+function thaiId(value) {
+  const d = digitsOf(value);
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += d[i] * (13 - i);
+  return (11 - (sum % 11)) % 10 === Number(d[12]);
+}
+
 const digitCount = (s) => s.replace(/\D/g, "").length;
 
 const KANA = "\\u3005\\u3040-\\u30ff\\u4e00-\\u9fff";
@@ -194,10 +223,19 @@ const RULES = [
   ["ID", /(?:マイナンバー|個人番号|旅券番号|パスポート番号|免許証番号|주민등록번호|여권번호|운전면허번호|사업자등록번호|[Ss]teuer-?(?:ID|[Nn]ummer)|[Ss]teueridentifikationsnummer|[Aa]usweisnummer|[Pp]ersonalausweis|[Rr]eisepass(?:nummer)?|[Pp]asseport|[Pp]asaporte|[Pp]assaporte|[Cc]arte d['’]identité|SIRET|SIREN|DNI|NIE|CURP|RFC|RG|CPF|CNPJ)(?: n[°º.]| número| numéro)?["']?\s*[:：]\s*["']?([A-Z0-9][A-Z0-9 ./-]{4,20}[A-Z0-9])(?![A-Za-z0-9])/dg,
     (v) => digitCount(v) >= 5],
 
+  ["ID", /(?<![A-Za-z0-9])[STFGM]\d{7}[A-Z](?![A-Za-z0-9])/dgi, nric], // Singapore
+  ["ID", /(?<![\d-])\d{6}-\d{2}-\d{4}(?![\d-])/dg, myKad], // Malaysia
+  ["ID", /(?<![\d-])[1-8]([- ])\d{4}\1\d{5}\1\d{2}\1\d(?![\d-])/dg, thaiId, true], // Thailand; without separators only after a label
+  // Thailand, Vietnam, Indonesia, Malaysia, the Philippines, Cambodia and Singapore: any number after its label.
+  ["ID", /(?<!\p{L})(?:NRIC|MyKad|(?:IC|I\.C\.)(?= ?(?:[Nn]o|[Nn]umber|:))|[Kk]ad [Pp]engenalan|NIK|KTP|(?:[Nn]o(?:mor|\.)? )?[Pp]aspor|CCCD|CMND|[Cc]ăn cước(?: công dân)?|[Ss]ố định danh(?: cá nhân)?|[Hh]ộ chiếu|SSS|TIN|UMID|PhilHealth|PhilSys|PCN|เลข(?:ประจำตัว|ที่บัตร|บัตร)ประชาชน|บัตรประชาชน|(?:เลขที่)?หนังสือเดินทาง|អត្តសញ្ញាណប័ណ្ណ(?:សញ្ជាតិខ្មែរ)?|លិខិតឆ្លងដែន)(?: ?(?:[Nn]o\.?|[Nn]umber|[Nn]omor|số|លេខ|ID))?["']?\s*[:：៖]\s*["']?([A-Z]{0,3} ?\d[\d -]{4,20}[\dA-Z])(?![A-Za-z0-9])/dgu,
+    (v) => digitCount(v) >= 6],
+
   ["CARD", /(?<!\d)(?:\d{13,19}|\d{4}([ -])\d{4}\1\d{4}\1\d{4}(?:\1\d{1,3})?|3\d{3}[ -]\d{6}[ -]\d{5})(?!\d)/dg,
     (v) => /^(?:[3-6]|2[2-7])/.test(v) && luhn(v.replace(/\D/g, "")), true],
   ["CARD", /(?:银行卡号?|卡号|银行账[号户]|銀行卡號?|卡號|銀行[帳賬][號戶]|口座番号|계좌번호|kontonummer|número de cuenta|numéro de compte|account (?:number|no\.?))["']?\s*[:：]\s*["']?(\d[\d -]{6,28}\d)/dgi],
   ["CARD", /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/dg, trimIban],
+
+  ["ID", /(?<!\d)\d{16}(?!\d)/dg, nik], // Indonesia, after the cards: a real card number stays a card
 
   ["PHONE", /(?<![\d.])(?:(?:\+|00)?86[- ]?)?1[3-9]\d(?:[- ]?\d{4}){2}(?!\d)/dg],
   ["PHONE", /(?<!\d)(?:\(0\d{2,3}\) ?|0\d{2,3}[- ])\d{7,8}(?!\d)/dg],
