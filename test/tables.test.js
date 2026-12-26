@@ -182,7 +182,7 @@ test("in a table from a file every value under a name column is a name", () => {
 test("long lists of names are found everywhere, whole words only", () => {
   const people = Array.from({ length: 60 }, (_, i) => `Anna ${String.fromCharCode(65 + i % 26)}${"abcdefghij"[i % 10]}${"klmnopqrst"[Math.floor(i / 10)]}er`);
   const out = m(`Name\tPhone\n${people.map((p, i) => `${p}\t012 345 ${100 + i}`).join("\n")}\n\n${people[59]} met ${people[3]}s and ${people[3]}.`);
-  assert.match(out, /\[NAME_60\] met Anna \w+s and \[NAME_4\]\.$/);
+  assert.match(out, /\[NAME_60\] met \[NAME_61\] and \[NAME_4\]\.$/); // a longer name is another person
 });
 
 test("tables stay fast: many people, and hostile input", () => {
